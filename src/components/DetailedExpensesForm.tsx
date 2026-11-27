@@ -1,4 +1,10 @@
-import { useState, memo, useCallback } from "react";
+import { useState, memo, useCallback, useEffect } from "react";
+import { TaxRegimeDialog } from "@/components/tax/TaxRegimeDialog";
+import { taxRegimeLabel } from "@/components/tax/taxRegimeLabel";
+import { taxT } from "@/i18n/taxRegime";
+import { resolveTaxes } from "@/utils/taxResolver";
+import type { TaxProfileSnapshot } from "@/config/taxPresets";
+import { Landmark, AlertTriangle } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -63,6 +69,12 @@ interface DetailedExpenses {
   };
   taxRate: number;
   taxes: number;
+  /** Tax Strategy Engine — absent on legacy projects */
+  taxSource?: "auto" | "manual";
+  taxProfileSnapshot?: TaxProfileSnapshot;
+  manualTaxOverride?: { total: number; note?: string };
+  employeeCount?: number | null;
+  taxMonthsInPeriod?: number;
   duties?: {
     customsDuty: number;
     customsDutyRate: number;
@@ -88,8 +100,10 @@ export const DetailedExpensesForm = memo(({
   currency,
   hasLeadSources = false,
 }: DetailedExpensesFormProps) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const tt = (k: string, v?: Record<string, string | number>) => taxT(language, k, v);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [taxDialogOpen, setTaxDialogOpen] = useState(false);
 
   const updateFixedCost = useCallback((field: keyof typeof expenses.fixedCosts, value: number) => {
     if (field === "customCategories") return;
@@ -350,6 +364,34 @@ export const DetailedExpensesForm = memo(({
       taxes: Math.max(0, calculatedTaxes),
     });
   };
+
+  // ---- Tax Strategy Engine (single source: resolveTaxes) ----
+  const fc = expenses.fixedCosts;
+  const sp = expenses.variableCosts.salesPayroll;
+  const taxPayroll = (fc.salaryOldClients || 0) + (fc.salaryNewClients || 0) + (fc.managementSalary || 0) +
+    (fc.marketingSalary || 0) + (fc.productionSalary || 0) + (sp.bonusOldClients || 0) + (sp.bonusNewClients || 0);
+  const taxOperatingCosts = calculateFixedTotal() + calculateVariableTotal() - (expenses.taxes || 0);
+  const taxSnapshot = expenses.taxProfileSnapshot;
+  const taxSource = expenses.taxSource ?? "auto";
+  const taxResult = taxSnapshot ? resolveTaxes(taxSnapshot.config, {
+    revenue, operatingCosts: taxOperatingCosts, payroll: taxPayroll,
+    employeeCount: expenses.employeeCount ?? null, monthsInPeriod: expenses.taxMonthsInPeriod ?? 1,
+  }, taxSnapshot.meta) : null;
+  const targetTaxes = taxSnapshot ? (taxSource === "manual" ? (expenses.manualTaxOverride?.total ?? 0) : taxResult!.total) : null;
+
+  useEffect(() => {
+    if (targetTaxes != null && Math.abs(targetTaxes - (expenses.taxes || 0)) > 0.005) {
+      onChange({ ...expenses, taxes: targetTaxes });
+    }
+  }, [targetTaxes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const applyTaxRegime = (snap: TaxProfileSnapshot, employeeCount: number | null, months: number) => {
+    onChange({ ...expenses, taxProfileSnapshot: snap, taxSource: expenses.taxSource ?? "auto", employeeCount, taxMonthsInPeriod: months });
+  };
+  const setTaxSource = (src: "auto" | "manual") => {
+    onChange({ ...expenses, taxSource: src, manualTaxOverride: expenses.manualTaxOverride ?? { total: expenses.taxes || 0 } });
+  };
+  const fmtTax = (n: number) => `${Math.round(n).toLocaleString("ru-RU")} ${currency}`;
 
   const updateTaxRate = useCallback((value: number) => {
     onChange({ ...expenses, taxRate: value });
@@ -1155,6 +1197,57 @@ export const DetailedExpensesForm = memo(({
                 </div>
               </AccordionTrigger>
               <AccordionContent className="space-y-4 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border">
+                  <div className="text-sm">
+                    <p className="text-xs text-muted-foreground">{tt("active")}</p>
+                    <p className="font-medium" data-testid="tax-regime-label">{taxRegimeLabel(taxSnapshot, language, expenses.taxRate)}</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => setTaxDialogOpen(true)}>
+                    <Landmark className="w-4 h-4 mr-1" />{tt("button")}
+                  </Button>
+                </div>
+                <TaxRegimeDialog
+                  open={taxDialogOpen}
+                  onOpenChange={setTaxDialogOpen}
+                  current={taxSnapshot}
+                  revenue={revenue}
+                  operatingCosts={taxOperatingCosts}
+                  payroll={taxPayroll}
+                  employeeCount={expenses.employeeCount ?? null}
+                  monthsInPeriod={expenses.taxMonthsInPeriod ?? 1}
+                  currency={currency}
+                  onApply={applyTaxRegime}
+                />
+                {taxSnapshot && taxResult && (
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <Button size="sm" variant={taxSource === "auto" ? "default" : "outline"} onClick={() => setTaxSource("auto")}>{tt("auto")}</Button>
+                      <Button size="sm" variant={taxSource === "manual" ? "default" : "outline"} onClick={() => setTaxSource("manual")}>{tt("manual")}</Button>
+                    </div>
+                    {taxSource === "manual" ? (
+                      <div className="space-y-2">
+                        <Label>{tt("manualTotal")}</Label>
+                        <NumericInput
+                          value={expenses.manualTaxOverride?.total ?? 0}
+                          onChange={(v) => onChange({ ...expenses, manualTaxOverride: { ...expenses.manualTaxOverride, total: v ?? 0 } })}
+                        />
+                        <p className="text-xs text-muted-foreground">{tt("manualNote")} · {tt("autoRef")}: {fmtTax(taxResult.total)}</p>
+                        <p className="flex gap-1 text-xs text-amber-600 dark:text-amber-400"><AlertTriangle className="w-3.5 h-3.5 shrink-0" />{tt("w.manual_tax_not_scenario_sensitive")}</p>
+                      </div>
+                    ) : (
+                      <div className="text-sm space-y-1 p-3 bg-muted/50 rounded-lg">
+                        <div className="flex justify-between"><span>{tt("mainTax")}</span><span className="font-mono">{fmtTax(taxResult.mainTax)}</span></div>
+                        <div className="flex justify-between"><span>{tt("contributions")}</span><span className="font-mono">{fmtTax(taxResult.payrollContribution)}</span></div>
+                        <div className="flex justify-between"><span>{tt("duties")}</span><span className="font-mono">{fmtTax(taxResult.fixedDuty)}</span></div>
+                        <div className="flex justify-between font-semibold"><span>{tt("total")}</span><span className="font-mono">{fmtTax(taxResult.total)}</span></div>
+                        {taxResult.warnings.map((w) => (
+                          <p key={w} className="flex gap-1 text-xs text-amber-600 dark:text-amber-400"><AlertTriangle className="w-3.5 h-3.5 shrink-0" />{tt(`w.${w}`)}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {!taxSnapshot && (<>
                 <div className="space-y-2">
                   <Label className="flex items-center gap-1">
                     <span>{t("expenses.taxRate")}</span>
@@ -1186,7 +1279,8 @@ export const DetailedExpensesForm = memo(({
                     </Button>
                   </div>
                 </div>
-                <div className="p-3 bg-muted/50 rounded-lg space-y-2">
+                </>)}
+                {!taxSnapshot && <div className="p-3 bg-muted/50 rounded-lg space-y-2">
                   <p className="text-xs font-medium text-muted-foreground">{t("expenses.payrollTaxesTitle")}</p>
                   <p className="text-xs text-muted-foreground">
                     {t("expenses.payrollTaxesHint")}
@@ -1194,7 +1288,7 @@ export const DetailedExpensesForm = memo(({
                   <p className="text-xs font-mono">
                     {t("expenses.payrollTaxesEstimate", { value: ((expenses.fixedCosts.salaryOldClients + expenses.fixedCosts.salaryNewClients + expenses.fixedCosts.managementSalary + expenses.fixedCosts.marketingSalary + expenses.fixedCosts.productionSalary) * 0.3).toLocaleString("ru-RU"), currency })}
                   </p>
-                </div>
+                </div>}
                 {expenses.variableCosts.other.customCategories.map((category) => (
                   <div key={category.id} className="flex items-center gap-2">
                     <Label className="min-w-[200px]">{category.name}</Label>

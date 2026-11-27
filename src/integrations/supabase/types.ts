@@ -2135,6 +2135,36 @@ export type Database = {
           },
         ]
       }
+      tax_profiles: {
+        Row: {
+          config: Json
+          created_at: string
+          id: string
+          name: string
+          schema_version: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          id?: string
+          name: string
+          schema_version?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          id?: string
+          name?: string
+          schema_version?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       token_economics_config: {
         Row: {
           created_at: string

@@ -73,6 +73,11 @@ export interface DetailedExpenses {
   };
   taxRate: number;
   taxes: number;
+  taxSource?: "auto" | "manual";
+  taxProfileSnapshot?: import("@/config/taxPresets").TaxProfileSnapshot;
+  manualTaxOverride?: { total: number; note?: string };
+  employeeCount?: number | null;
+  taxMonthsInPeriod?: number;
   duties?: {
     customsDuty: number;
     customsDutyRate: number;
