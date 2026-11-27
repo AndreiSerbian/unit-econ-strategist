@@ -8,6 +8,13 @@
       "when": 1795818364895,
       "tag": "0000_create_tax_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795818889464,
+      "tag": "0001_restrict_business_tools_read",
+      "breakpoints": true
     }
   ]
 }
