@@ -1,64 +1,55 @@
-# Financial Safety Guardrails v1
+# Налоговый режим: пресеты + конструктор
 
-Surface existing diagnostics, make the revenue source explicit, normalize every scenario load path, and label incomplete business models. No financial formula is touched.
+## Что получит пользователь
+- В разделе «Налоги» (Подробные расходы) — кнопка «Налоговый режим», открывающая окно.
+- В окне: выбор готового пресета или собственный режим из «кирпичиков».
+- Можно сохранить свой режим под именем и использовать его в других проектах.
+- Сумма налогов и строка «Налоги» в Cash Flow пересчитываются автоматически; чистая прибыль, безубыточность и сценарии A/B используют тот же режим.
+- В «Итогах» и «Показателях» видна подпись активного режима (например, «IT Park 7% с оборота»).
+- Все тексты на RU / RO / EN.
 
-## 1. Financial warnings panel
+## Встроенные пресеты
+```text
+Молдова:  IT Park 7% с оборота (взносы с ФОТ включены = 0%)
+          IVAO / малый бизнес 4% с оборота
+          Общий режим: 12% прибыль + 24% взносы с ФОТ
+Румыния:  Microîntreprindere 1% с оборота
+          Microîntreprindere 3% с оборота
+          Impozit pe profit 16% + взносы с ФОТ 2.25%
+Прочие:   УСН «Доходы» 6%
+          УСН «Доходы минус расходы» 15%
+          Налог на прибыль 20%
+          Без налогов 0%
+Устаревший: «Плоская ставка от прибыли» — текущее поведение (15%), по умолчанию для старых проектов
+```
+Пресеты помечены как «справочные, проверьте актуальные ставки».
 
-New `src/components/financial/FinancialWarningsPanel.tsx`.
+## Конструктор (свой режим)
+- Основной налог: база — выручка или прибыль до налога; ставка %.
+- Минимальный налог (опционально): ставка % от выручки, если налог от прибыли меньше (как в УСН 15% → минимум 1%).
+- Взносы с ФОТ: ставка % от зарплатных строк.
+- Фиксированный сбор за период (сумма в валюте проекта).
+- НДС не входит в этот режим — остаётся в существующем разделе пошлин/НДС.
+- Ручное переопределение суммы налога остаётся (как сейчас), с явным переключателем «Авто / Вручную».
 
-- Renders the output of `detectFinancialWarnings` (already computed in `Dashboard.tsx` but currently discarded via `void financialWarnings`).
-- Each warning row shows: affected metric, reason, severity badge (Info / Warning / Critical), recommended action.
-- Severity + metric + action come from a small static map keyed by the existing warning codes (`SERVICE_LABOR_DOUBLE_COUNT_RISK`, `LOGISTICS_DOUBLE_OR_TRIPLE_COUNT_RISK`) — `financialWarnings.ts` itself is not modified.
-- Mounted at the top of the Summary tab and the top of the Cash Flow tab, before results.
-- Fires `financial_warning_viewed` once per project + session when warnings exist (see analytics dedup below).
+## Порядок работ
+1. Модуль расчёта налогов (чистая функция) + тесты на каждый пресет.
+2. Хранилище пользовательских режимов в базе (по пользователю) + выбор режима в проекте.
+3. Окно «Налоговый режим» и замена текущего поля ставки.
+4. Подключение к расчёту прибыли, Cash Flow, сценариям; подпись режима.
+5. Переводы, миграция старых проектов на «Плоская ставка 15%» без изменения цифр.
+6. Проверка в браузере на трёх языках и демо-кейсе SaaS (IT Park vs общий режим).
 
-## 2. Explicit revenue source selector
+## Технические детали
+- `src/utils/taxResolver.ts`: `resolveTaxes(profile, { revenue, profitBeforeTax, payroll, periodMultiplier })` → `{ mainTax, payrollTax, fixedDuty, total, breakdown }`. Прибыль до налога — та же база, что сейчас в `DetailedExpensesForm` (revenue − fixed − variable без налогов). Отрицательная прибыль → 0.
+- `src/config/taxPresets.ts`: `TaxProfile { id, kind: 'preset'|'custom', base: 'revenue'|'profit', rate, minRevenueRate?, payrollRate, fixedDuty, labelKey|name }`.
+- `DetailedExpenses` расширяется полями `taxProfile` (снимок профиля) и `taxSource: 'auto'|'manual'`; `taxRate` сохраняется для совместимости. `normalizeMetrics`: если `taxProfile` нет → legacy-профиль `{base:'profit', rate: taxRate, payrollRate:0}`, итоговая сумма не меняется.
+- Взносы с ФОТ: сейчас есть только подсказка «×0.3» — заменить её расчётом из профиля; учитываются в `taxes`, не в зарплатах, чтобы избежать задвоения (добавить предупреждение в `financialWarnings`, если зарплаты уже введены «с налогами»).
+- Таблица `public.tax_profiles (id, user_id uuid, name, config jsonb, created_at)`, RLS «только свои», GRANT для authenticated.
+- Cash Flow (`adapters.ts`) получает уже рассчитанную сумму `taxes` — формулы адаптеров не меняются.
+- Тесты: `src/test/taxResolver.test.ts` (IT Park, общий MD, микро RO, УСН 15% с минимумом, убыток → 0, фикс. сбор).
+- AGENTS.md: правило «налоги считаются только через taxResolver».
 
-New `src/components/financial/RevenueSourceSelector.tsx` (radio group: "Automatic — calculated from products" / "Manual — entered by the user").
-
-- Placed in the revenue card of `MetricsForm.tsx`.
-- Writes `revenueSource` and, in manual mode, `manualRevenueOverride` through the existing metric update path.
-- `Dashboard.tsx` revenue effect: only the guard changes — auto-write applies solely when `currentMetrics.revenueSource === 'auto'` (no more legacy fallback into auto), so manual never flips silently. `resolveRevenue` itself is unchanged.
-- A small `RevenueSourceBadge` shows the active source next to revenue totals in Metrics, Cash Flow summary, and Summary cards.
-- Fires `revenue_source_selected` on change.
-- On switching to manual, if `manualRevenueOverride` is empty/undefined, seed it with the currently displayed `revenue` so the user never lands on 0.
-- `revenueSource` / `manualRevenueOverride` are stored per scenario (current, Scenario A, Scenario B) in the existing `business_metrics` JSONB; switching one scenario does not affect the others.
-
-## 3. Normalize all scenario load paths
-
-`src/hooks/useProject.tsx`:
-
-- Cloud load already normalizes; add `normalizeMetrics` to `restoreFromLocalStorage` for `currentMetrics`, `scenarioA`, `scenarioB`, and to any scenario duplication/import path.
-- Compare only the fields `normalizeMetrics` actually rewrites (`marketingCosts`, `variableCosts`) with a numeric tolerance — no deep object comparison — so key order, `undefined`, or service fields cannot trigger a false notice. If they differ, show a non-blocking sonner notice ("Legacy data was normalized") and fire `legacy_data_normalized`. Valid values stay untouched.
-
-## 4. Incomplete business-type warning
-
-New `src/components/financial/IncompleteModelNotice.tsx`, shown for `token_saas`, `sharing`, `production`, `marketplace`:
-
-"This business model contains incomplete financial integrations. Results are preliminary and should not be used for final financial decisions."
-
-- Rendered on My Company, Metrics, Cash Flow, and Summary tabs.
-- Fires `incomplete_model_warning_viewed` once per project + session (see analytics dedup below).
-- For those types, result headings/badges use "Preliminary estimate" / "Requires financial validation"; any wording implying validated / production-ready / safe to scale / investment-ready is replaced. No formulas change.
-
-## 5. Orphaned module protection
-
-`src/components/distribution-v2/*` and `src/components/token-economics/*` are already not imported by any route or tab (verified). To make that explicit and prevent accidental exposure:
-
-- Add an `INTERNAL — inactive module, not part of the user flow` header comment to both `index.ts` files and a short `docs/INACTIVE_MODULES.md` note.
-- No files deleted, no database records touched.
-
-## 6. Analytics
-
-New `src/utils/financialAnalytics.ts` following the existing `onboardingAnalytics.ts` pattern (CustomEvent + console.debug) for the four events.
-
-- `financial_warning_viewed` and `incomplete_model_warning_viewed` are deduplicated per `projectId` + session (sessionStorage-backed key set), so tab switching does not re-emit them.
-
-## 7. i18n
-
-All new strings added to `src/i18n/dictionary.ts` in RU / EN / RO.
-
-## Verification before completion
-
-- Diff review confirming `metricsCalculations.ts`, `revenueResolver.ts` (calculation part), `normalizeMetrics.ts`, `financialWarnings.ts`, and all adapters are unchanged in formula logic.
-- Manual pass: manual revenue stays manual after product edits; warnings visible; incomplete-type notice appears for the four types; SaaS numbers identical to before.
+## Optional ideas
+- Сравнение двух режимов бок о бок в «Итогах».
+- Привязка пресетов к стране проекта.
