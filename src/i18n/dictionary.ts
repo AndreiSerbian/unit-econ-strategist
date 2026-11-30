@@ -68,6 +68,7 @@ const ru: DictionaryShape = {
   },
   navigation: {
     myCompany: "Моя компания",
+    processMap: "Процессы",
     metrics: "Показатели",
     cashFlow: "Cash Flow",
     competitors: "Конкуренты",
@@ -2332,6 +2333,7 @@ const en: DictionaryShape = {
   },
   navigation: {
     myCompany: "My Company",
+    processMap: "Process Map",
     metrics: "Metrics",
     cashFlow: "Cash Flow",
     competitors: "Competitors",
@@ -4592,6 +4594,7 @@ const ro: DictionaryShape = {
   },
   navigation: {
     myCompany: "Compania mea",
+    processMap: "Procese",
     metrics: "Indicatori",
     cashFlow: "Flux de numerar",
     competitors: "Concurenți",

@@ -1173,6 +1173,346 @@ export type Database = {
           },
         ]
       }
+      process_cost_revisions: {
+        Row: {
+          allocations: Json
+          approved_at: string
+          components: Json
+          created_at: string
+          graph_revision: number | null
+          id: string
+          map_id: string | null
+          output_node_id: string | null
+          product_id: string
+          project_id: string
+          scope: string
+          sensitivities: Json
+          source_inputs: Json
+          status: string
+          structure_hash: string | null
+        }
+        Insert: {
+          allocations?: Json
+          approved_at?: string
+          components: Json
+          created_at?: string
+          graph_revision?: number | null
+          id?: string
+          map_id?: string | null
+          output_node_id?: string | null
+          product_id: string
+          project_id: string
+          scope?: string
+          sensitivities?: Json
+          source_inputs?: Json
+          status?: string
+          structure_hash?: string | null
+        }
+        Update: {
+          allocations?: Json
+          approved_at?: string
+          components?: Json
+          created_at?: string
+          graph_revision?: number | null
+          id?: string
+          map_id?: string | null
+          output_node_id?: string | null
+          product_id?: string
+          project_id?: string
+          scope?: string
+          sensitivities?: Json
+          source_inputs?: Json
+          status?: string
+          structure_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_cost_revisions_map_id_fkey"
+            columns: ["map_id"]
+            isOneToOne: false
+            referencedRelation: "process_maps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_cost_revisions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_cost_revisions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_full"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      process_edges: {
+        Row: {
+          allocation_percentage: number | null
+          created_at: string
+          edge_type: string
+          flow_params: Json
+          id: string
+          label: string | null
+          map_id: string
+          product_ref: string | null
+          project_id: string
+          quantity: number | null
+          resource_ref: string | null
+          source_handle: string | null
+          source_node_id: string
+          target_handle: string | null
+          target_node_id: string
+          unit: string | null
+          updated_at: string
+        }
+        Insert: {
+          allocation_percentage?: number | null
+          created_at?: string
+          edge_type: string
+          flow_params?: Json
+          id?: string
+          label?: string | null
+          map_id: string
+          product_ref?: string | null
+          project_id: string
+          quantity?: number | null
+          resource_ref?: string | null
+          source_handle?: string | null
+          source_node_id: string
+          target_handle?: string | null
+          target_node_id: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          allocation_percentage?: number | null
+          created_at?: string
+          edge_type?: string
+          flow_params?: Json
+          id?: string
+          label?: string | null
+          map_id?: string
+          product_ref?: string | null
+          project_id?: string
+          quantity?: number | null
+          resource_ref?: string | null
+          source_handle?: string | null
+          source_node_id?: string
+          target_handle?: string | null
+          target_node_id?: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_edges_map_id_fkey"
+            columns: ["map_id"]
+            isOneToOne: false
+            referencedRelation: "process_maps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_edges_source_node_id_fkey"
+            columns: ["source_node_id"]
+            isOneToOne: false
+            referencedRelation: "process_nodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_edges_target_node_id_fkey"
+            columns: ["target_node_id"]
+            isOneToOne: false
+            referencedRelation: "process_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      process_maps: {
+        Row: {
+          business_model: string | null
+          created_at: string
+          description: string | null
+          graph_revision: number
+          id: string
+          is_demo: boolean
+          is_financially_active: boolean
+          name: string
+          project_id: string
+          schema_version: number
+          structure_hash: string | null
+          updated_at: string
+          viewport: Json | null
+        }
+        Insert: {
+          business_model?: string | null
+          created_at?: string
+          description?: string | null
+          graph_revision?: number
+          id?: string
+          is_demo?: boolean
+          is_financially_active?: boolean
+          name: string
+          project_id: string
+          schema_version?: number
+          structure_hash?: string | null
+          updated_at?: string
+          viewport?: Json | null
+        }
+        Update: {
+          business_model?: string | null
+          created_at?: string
+          description?: string | null
+          graph_revision?: number
+          id?: string
+          is_demo?: boolean
+          is_financially_active?: boolean
+          name?: string
+          project_id?: string
+          schema_version?: number
+          structure_hash?: string | null
+          updated_at?: string
+          viewport?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_maps_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      process_nodes: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          display_settings: Json | null
+          entity_ref: Json | null
+          financial_behavior: string
+          id: string
+          label: string
+          map_id: string
+          node_type: string
+          operational_params: Json
+          parent_node_id: string | null
+          position_x: number
+          position_y: number
+          project_id: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string | null
+          display_settings?: Json | null
+          entity_ref?: Json | null
+          financial_behavior?: string
+          id?: string
+          label: string
+          map_id: string
+          node_type: string
+          operational_params?: Json
+          parent_node_id?: string | null
+          position_x?: number
+          position_y?: number
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          display_settings?: Json | null
+          entity_ref?: Json | null
+          financial_behavior?: string
+          id?: string
+          label?: string
+          map_id?: string
+          node_type?: string
+          operational_params?: Json
+          parent_node_id?: string | null
+          position_x?: number
+          position_y?: number
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_nodes_map_id_fkey"
+            columns: ["map_id"]
+            isOneToOne: false
+            referencedRelation: "process_maps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_nodes_parent_node_id_fkey"
+            columns: ["parent_node_id"]
+            isOneToOne: false
+            referencedRelation: "process_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      process_scenario_overrides: {
+        Row: {
+          created_at: string
+          id: string
+          map_id: string
+          param: string
+          project_id: string
+          scenario_id: string
+          target_id: string
+          target_kind: string
+          updated_at: string
+          value: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          map_id: string
+          param: string
+          project_id: string
+          scenario_id: string
+          target_id: string
+          target_kind: string
+          updated_at?: string
+          value?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          map_id?: string
+          param?: string
+          project_id?: string
+          scenario_id?: string
+          target_id?: string
+          target_kind?: string
+          updated_at?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_scenario_overrides_map_id_fkey"
+            columns: ["map_id"]
+            isOneToOne: false
+            referencedRelation: "process_maps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_scenario_overrides_scenario_id_fkey"
+            columns: ["scenario_id"]
+            isOneToOne: false
+            referencedRelation: "scenarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_channel_allocations: {
         Row: {
           channel_id: string
@@ -1354,6 +1694,11 @@ export type Database = {
           avg_order_value: number | null
           churn_rate: number | null
           cost: number
+          cost_source: string
+          cost_source_map_id: string | null
+          cost_source_output_node_id: string | null
+          cost_source_revision_id: string | null
+          cost_source_validation_status: string | null
           created_at: string
           defect_rate: number | null
           delivery_tariff_id: string | null
@@ -1385,6 +1730,11 @@ export type Database = {
           avg_order_value?: number | null
           churn_rate?: number | null
           cost?: number
+          cost_source?: string
+          cost_source_map_id?: string | null
+          cost_source_output_node_id?: string | null
+          cost_source_revision_id?: string | null
+          cost_source_validation_status?: string | null
           created_at?: string
           defect_rate?: number | null
           delivery_tariff_id?: string | null
@@ -1416,6 +1766,11 @@ export type Database = {
           avg_order_value?: number | null
           churn_rate?: number | null
           cost?: number
+          cost_source?: string
+          cost_source_map_id?: string | null
+          cost_source_output_node_id?: string | null
+          cost_source_revision_id?: string | null
+          cost_source_validation_status?: string | null
           created_at?: string
           defect_rate?: number | null
           delivery_tariff_id?: string | null
@@ -1444,6 +1799,20 @@ export type Database = {
           weight_per_unit?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "products_cost_source_map_id_fkey"
+            columns: ["cost_source_map_id"]
+            isOneToOne: false
+            referencedRelation: "process_maps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_cost_source_revision_id_fkey"
+            columns: ["cost_source_revision_id"]
+            isOneToOne: false
+            referencedRelation: "process_cost_revisions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "products_delivery_tariff_id_fkey"
             columns: ["delivery_tariff_id"]
@@ -2341,9 +2710,32 @@ export type Database = {
       }
     }
     Functions: {
+      activate_process_cost_source: {
+        Args: {
+          p_allocations: Json
+          p_components: Json
+          p_expected_structure_hash: string
+          p_map_id: string
+          p_output_node_id: string
+          p_product_id: string
+          p_scope?: string
+          p_sensitivities: Json
+          p_source_inputs: Json
+        }
+        Returns: string
+      }
       generate_token_operations: {
         Args: { p_project_id: string }
         Returns: number
+      }
+      owns_project: { Args: { _project_id: string }; Returns: boolean }
+      process_entity_in_project: {
+        Args: { _project_id: string; _ref: Json }
+        Returns: boolean
+      }
+      restore_existing_cost_source: {
+        Args: { p_product_id: string }
+        Returns: undefined
       }
       seed_moldova_ecommerce_demo: {
         Args: { p_project_id: string }

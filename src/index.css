@@ -37,6 +37,14 @@ All colors MUST be HSL.
     --ring: 215 85% 35%;
 
     --radius: 0.75rem;
+    --flow-external: 215 12% 50%;
+    --flow-material: 38 92% 48%;
+    --flow-operational: 270 60% 55%;
+    --flow-process: 212 85% 50%;
+    --flow-commercial: 24 90% 52%;
+    --flow-output: 152 65% 38%;
+    --flow-loss: 0 72% 52%;
+    --flow-structural: 215 15% 65%;
     
     --success: 160 75% 42%;
     --success-foreground: 0 0% 100%;
@@ -78,6 +86,14 @@ All colors MUST be HSL.
   }
 
   .dark {
+    --flow-external: 215 12% 62%;
+    --flow-material: 38 92% 58%;
+    --flow-operational: 270 60% 68%;
+    --flow-process: 212 85% 50%;
+    --flow-commercial: 24 90% 52%;
+    --flow-output: 152 65% 50%;
+    --flow-loss: 0 72% 52%;
+    --flow-structural: 215 15% 65%;
     --background: 215 30% 8%;
     --foreground: 210 25% 96%;
 

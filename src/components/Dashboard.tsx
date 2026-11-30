@@ -54,6 +54,11 @@ import { ProjectSettings } from "./ProjectSettings";
 import { StartupChecklist } from "./StartupChecklist";
 import { SubjectiveEstimateBadge } from "./ui/subjective-estimate-badge";
 import { SummarySection } from "./summary/SummarySection";
+import { BusinessFlowStudio } from "./process-flow/BusinessFlowStudio";
+import { useProcessCostSources } from "@/hooks/useProcessMaps";
+import { applyProcessCostSources } from "@/lib/process-flow/integration";
+import { Workflow } from "lucide-react";
+import { pfT } from "@/i18n/processFlow";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { BarChart3, Users, Brain, LogOut, LogIn, Package, TrendingUp, Map, HelpCircle, Truck, CloudOff, Cloud, Save, Loader2, Trash2, Wallet, Building2, FileText, ChevronDown } from "lucide-react";
 import { type BusinessType, getBusinessTypeConfig } from "@/config/businessTypeMetrics";
@@ -106,7 +111,7 @@ function useMarketShares<T extends { revenue?: number | null; marketShare?: numb
 export const Dashboard = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [showOnboarding, setShowOnboarding] = useState(false);
 
   const {
@@ -220,9 +225,19 @@ export const Dashboard = () => {
   ]);
 
   // FIN-005/006/007 — produce diagnostic financial warnings (detection only).
+  // Business Flow Studio — single shared integration path for approved process costs.
+  // Projects without activated process costs get the same products array back.
+  const { data: processCostSources = [] } = useProcessCostSources(user ? projectId : null);
+  const { products: analyticsProducts, notices: processCostNotices } = useMemo(
+    () => applyProcessCostSources(products, processCostSources, Object.fromEntries(materials.map((m) => [m.id, m.pricePerUnit]))),
+    [products, processCostSources, materials],
+  );
   const financialWarnings = useMemo(
-    () => detectFinancialWarnings(currentMetrics, products, businessType),
-    [currentMetrics, products, businessType],
+    () => [
+      ...detectFinancialWarnings(currentMetrics, analyticsProducts, businessType),
+      ...processCostNotices.map((n) => ({ code: "PROCESS_COST_" + n.state.toUpperCase(), message: pfT(language, `notice.${n.state}`, { name: n.productName }), details: { productId: n.productId } } as any)),
+    ],
+    [currentMetrics, analyticsProducts, businessType, processCostNotices, language],
   );
 
   const handleOnboardingComplete = (selectedType: BusinessType) => {
@@ -505,10 +520,14 @@ export const Dashboard = () => {
 
           return (
             <Tabs defaultValue="company" className="space-y-4 sm:space-y-6">
-              <TabsList className="grid w-full grid-cols-4 sm:grid-cols-7 h-auto p-1 gap-1">
+              <TabsList className="grid w-full grid-cols-4 sm:grid-cols-8 h-auto p-1 gap-1">
                 <TabsTrigger value="company" className="flex flex-col items-center gap-0.5 py-2 px-1 text-xs min-h-[48px]">
                   <Building2 className="w-4 h-4 shrink-0" />
                   <span className="text-[9px] sm:text-xs leading-tight text-center break-words">{t("navigation.myCompany")}</span>
+                </TabsTrigger>
+                <TabsTrigger value="process" className="flex flex-col items-center gap-0.5 py-2 px-1 text-xs min-h-[48px]">
+                  <Workflow className="w-4 h-4 shrink-0" />
+                  <span className="text-[9px] sm:text-xs leading-tight text-center">{t("navigation.processMap")}</span>
                 </TabsTrigger>
                 <TabsTrigger value="metrics" className="flex flex-col items-center gap-0.5 py-2 px-1 text-xs min-h-[48px]">
                   <BarChart3 className="w-4 h-4 shrink-0" />
@@ -724,7 +743,7 @@ export const Dashboard = () => {
                   </AnimatedCard>
                 ) : products.length > 0 ? (
                   <AnimatedCard delay={0.25}>
-                    <ProductsCharts products={products} currency={currency} />
+                    <ProductsCharts products={analyticsProducts} currency={currency} />
                   </AnimatedCard>
                 ) : null}
 
@@ -749,13 +768,27 @@ export const Dashboard = () => {
                         isAuthenticated={!!user}
                         currency={currency}
                         productsRevenue={calculateProductsRevenue()}
-                        productsCosts={calculateProductsCosts()}
+                        productsCosts={analyticsProducts.reduce((sum, p) => sum + p.cost * p.quantity, 0)}
                         syncProductsToMetrics={syncProductsToMetrics}
                         businessType={businessType}
                       />
                     </CardContent>
                   </Card>
                 </AnimatedCard>
+              </TabsContent>
+              <TabsContent value="process" className="space-y-6">
+                <BusinessFlowStudio
+                  projectId={user ? projectId : null}
+                  businessType={businessType}
+                  currency={currency}
+                  products={products}
+                  materials={materials}
+                  detailedExpenses={currentMetrics.detailedExpenses}
+                  setMaterialPrice={(id, v) => setMaterials(materials.map((m) => (m.id === id ? { ...m, pricePerUnit: v } : m)))}
+                  setProductPrice={(id, v) => updateProduct(id, { price: v })}
+                  deleteMaterial={(id) => setMaterials(materials.filter((m) => m.id !== id))}
+                  deleteProduct={(id) => deleteProduct(id)}
+                />
               </TabsContent>
               {/* ===== TAB 2: ПОКАЗАТЕЛИ (derived company analytics) ===== */}
               <TabsContent value="metrics" className="space-y-6">
@@ -892,7 +925,7 @@ export const Dashboard = () => {
                     businessType={businessType}
                     ecommerceData={
                       (businessType === 'ecommerce' || businessType === 'production') ? {
-                        products: products.map(p => ({
+                        products: analyticsProducts.map(p => ({
                           id: p.id, name: p.name, price: p.price, cost: p.cost,
                           quantity: p.quantity, logisticsToClientPerUnit: p.logisticsToClientPerUnit,
                         })),
@@ -908,7 +941,7 @@ export const Dashboard = () => {
                     }
                     servicesData={
                       businessType === 'services' ? {
-                        services: products.map(p => ({
+                        services: analyticsProducts.map(p => ({
                           id: p.id, name: p.name, price: p.price, cost: p.cost, quantity: p.quantity,
                           billingModel: p.billingModel || 'fixed_project',
                           estimatedHoursPerProject: p.estimatedHoursPerProject ?? undefined,
@@ -937,7 +970,7 @@ export const Dashboard = () => {
                     }
                     sharingData={
                       businessType === 'sharing' ? {
-                        assets: products.map(p => ({
+                        assets: analyticsProducts.map(p => ({
                           id: p.id, name: p.name, gmv: p.gmv ?? 0, takeRate: p.takeRate ?? 0,
                           utilizationRate: p.utilizationRate ?? 0, maintenanceCost: p.cost,
                         })),
@@ -1273,7 +1306,7 @@ export const Dashboard = () => {
                       id: c.id, name: c.name,
                       revenue: c.revenue || 0, marketShare: c.marketShare || 0, quality: c.quality || 0,
                     }))}
-                    products={products.map(p => ({
+                    products={analyticsProducts.map(p => ({
                       id: p.id, name: p.name, price: p.price, cost: p.cost, quantity: p.quantity,
                     }))}
                   />

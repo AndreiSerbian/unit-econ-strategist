@@ -1,0 +1,119 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Phase 0 financial baseline > ecommerce cash flow adapter 1`] = `
+[
+  {
+    "category": "revenue",
+    "lineType": "inflow",
+    "name": "Выручка от продаж",
+    "sourceAdapter": "ecommerce",
+    "values": [
+      38000,
+      38000,
+      38000,
+    ],
+  },
+  {
+    "category": "cogs",
+    "lineType": "outflow",
+    "name": "Себестоимость",
+    "sourceAdapter": "ecommerce",
+    "values": [
+      17250,
+      17250,
+      17250,
+    ],
+  },
+  {
+    "category": "logistics",
+    "lineType": "outflow",
+    "name": "Логистика до клиента",
+    "sourceAdapter": "ecommerce",
+    "values": [
+      2750,
+      2750,
+      2750,
+    ],
+  },
+]
+`;
+
+exports[`Phase 0 financial baseline > expenses adapter 1`] = `
+[
+  {
+    "category": "salaries",
+    "lineType": "outflow",
+    "name": "ФОТ",
+    "sourceAdapter": null,
+    "values": [
+      30000,
+      30000,
+    ],
+  },
+  {
+    "category": "rent",
+    "lineType": "outflow",
+    "name": "Аренда",
+    "sourceAdapter": null,
+    "values": [
+      10000,
+      10000,
+    ],
+  },
+  {
+    "category": "marketing",
+    "lineType": "outflow",
+    "name": "Маркетинг",
+    "sourceAdapter": null,
+    "values": [
+      8000,
+      8000,
+    ],
+  },
+  {
+    "category": "other",
+    "lineType": "outflow",
+    "name": "Прочие расходы",
+    "sourceAdapter": null,
+    "values": [
+      5000,
+      5000,
+    ],
+  },
+  {
+    "category": "taxes",
+    "lineType": "outflow",
+    "name": "Налоги",
+    "sourceAdapter": null,
+    "values": [
+      4000,
+      4000,
+    ],
+  },
+]
+`;
+
+exports[`Phase 0 financial baseline > metrics calculations 1`] = `
+{
+  "acq": 24000,
+  "breakeven": 0,
+  "cac": 200,
+  "cm": 0.65,
+  "cpl": 0,
+  "ltv": 8190,
+  "ltvCac": 40.95,
+  "margin": 23,
+  "netVar": 70000,
+  "payback": 0.43956043956043955,
+  "profit": 46000,
+}
+`;
+
+exports[`Phase 0 financial baseline > revenue resolver (product-based) 1`] = `
+{
+  "calculatedRevenue": 38000,
+  "finalRevenue": 38000,
+  "revenueSource": "auto",
+  "sourceReason": "auto (legacy-auto-fallback:ecommerce:Σ price*quantity)",
+}
+`;

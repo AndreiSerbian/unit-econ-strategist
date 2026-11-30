@@ -15,6 +15,13 @@
       "when": 1795818889464,
       "tag": "0001_restrict_business_tools_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796079598739,
+      "tag": "0002_business_flow_studio",
+      "breakpoints": true
     }
   ]
 }
